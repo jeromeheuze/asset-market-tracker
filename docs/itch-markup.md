@@ -24,3 +24,12 @@
 ## Niche heat
 - Listing total comes from `.game_count` ("25,765 results") on page 1 and is stored in `snapshots.total_results` (migration 003). Snapshots taken 2026-12-05 were backfilled from the cached HTML.
 - Heat = summed weekly rating growth of the top 36 / total listings x 1,000. It needs 2+ days of asset pages; until then the report shows listings and median ratings only.
+
+## Game pages and game listings (verified 2026-12-05)
+Used by `reports/pixel_game_market.py` (see docs/pixel-game-market.md).
+- Game listings: `/games/top-sellers/tag-pixel-art`, `/games/tag-<x>/tag-pixel-art`, `/games/free/tag-pixel-art`, `/games/on-sale/tag-pixel-art`. Same `div.game_cell` markup and `.game_count` total as asset listings.
+- **Multi-filter top-sellers URLs (e.g. top-sellers + several tags) return HTTP 403.** Not retried, not worked around; the collector avoids them by using single-tag URLs and plain counts.
+- Game page info panel: `div.game_info_panel_widget` rows (Genre, Made with, Platforms, Tags, Rating). Parsed by `collector/parse_game.py`; fixture `fixtures/game_trench_engr.html` (id 5386188: price 2499 cents, rating 5/4.8, genres Strategy+Simulation, made with MonoGame).
+- Price comes from the JSON-LD `"offers"` block (`"price":"..."`). During a sale the page also has `<span class="original_price">$X</span>`; the **original** price is preferred so figures are list prices, not discounted ones. About 69 of the top 100 sellers have a parseable price; the rest are free / name-your-price and are bucketed as "Free / name your price".
+- Rating tooltip is the same `div.aggregate_rating[data-tooltip=...]` as asset pages.
+- Counts caveats: the Pixel Art tag is creator-assigned; "free" includes jam games and name-your-price titles; the top-sellers list size (16,552) exceeds total-minus-free (8,226) because it includes name-your-price titles, so never derive a paid-game count from it. Engine tag counts are minimums (e.g. Construct's tag spelling varies).
