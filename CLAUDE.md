@@ -74,6 +74,7 @@ Every report must label figures as estimates/proxies, state the date range and s
 python -m collector.run --tags pixel-art,tileset   # snapshots + asset pages for top 36 (--pages N, --page-top N, --listing ...)
 python -m reports.weekly                           # weekly report -> data/reports/weekly-<date>.md (--end, --days, --top)
 python -m pytest                                   # run tests
+python -m reports.html                             # static dashboard -> data/reports/index.html
 ```
 
 ## Definition of done for a task
