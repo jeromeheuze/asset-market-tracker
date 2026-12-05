@@ -1,0 +1,10 @@
+[Unit]
+Description=Asset market tracker heartbeat to the website
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Edit User and the path to match your Pi (setup_pi.sh does this for you).
+User=pi
+ExecStart=/home/pi/asset-market-tracker/deploy/pi/heartbeat.sh

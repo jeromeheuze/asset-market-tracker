@@ -7,6 +7,11 @@ The Pi never touches the Laravel repo. It PUTs JSON to an API; the site stores i
 
 Allowed names: `asset_market_data` (daily), `pixel_report_stats` (Sundays). Responses: 200 `{"status":"success",...}`, 401 bad/missing token, 404 unknown name, 413 over 2 MB, 422 body is not a non-empty JSON object, 500 token not configured on the site.
 
+## Health and the online indicator
+- `POST /api/tracker/heartbeat` (same bearer token; body `{host, uptime_s, temp_c}`) is sent every 5 min by `asset-market-heartbeat.timer`. Stored as the `tracker_heartbeat` row; its `updated_at` is the device's last-seen time. Online = last heartbeat under 20 min old.
+- `GET /health/market-data` (public, no secrets): 200 `status: ok` only when the device is online AND `asset_market_data` was pushed within 36 h AND `pixel_report_stats` within 200 h; otherwise 503. Point an uptime monitor at it.
+- Both report pages show a badge under the hero: "Tracker online/offline" plus "Data updated X ago" (amber when stale).
+
 ## Site side (10kgamestudio-laravel, Laravel Cloud)
 - `MarketDataController@store`, table `market_datasets(name, payload, timestamps)`, route throttled to 30/min, CSRF-exempt.
 - Pages read the database first and fall back to the JSON committed in the repo (`public/data/*.json`), so a fresh deploy or an empty database still renders.

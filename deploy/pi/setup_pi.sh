@@ -26,10 +26,12 @@ ENV
   chmod 600 "$HOME/.config/asset-market.env""
 fi
 
-chmod +x deploy/pi/daily.sh
+chmod +x deploy/pi/daily.sh deploy/pi/heartbeat.sh
 sed "s#/home/pi/asset-market-tracker#$ROOT#g; s#^User=.*#User=$USER#" deploy/pi/asset-market.service | sudo tee /etc/systemd/system/asset-market.service >/dev/null
 sudo cp deploy/pi/asset-market.timer /etc/systemd/system/asset-market.timer
+sed "s#/home/pi/asset-market-tracker#$ROOT#g; s#^User=.*#User=$USER#" deploy/pi/asset-market-heartbeat.service | sudo tee /etc/systemd/system/asset-market-heartbeat.service >/dev/null
+sudo cp deploy/pi/asset-market-heartbeat.timer /etc/systemd/system/asset-market-heartbeat.timer
 sudo systemctl daemon-reload
-sudo systemctl enable --now asset-market.timer
-systemctl list-timers asset-market.timer --no-pager
+sudo systemctl enable --now asset-market.timer asset-market-heartbeat.timer
+systemctl list-timers 'asset-market*' --no-pager
 echo "Done. Test now with: sudo systemctl start asset-market.service && tail -f data/daily.log"

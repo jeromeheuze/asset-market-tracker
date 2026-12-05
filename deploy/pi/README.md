@@ -13,5 +13,6 @@
 Daily at 09:00: collect 5 tags, weekly report, dashboard, then
 `PUT $SITE_URL/api/market-data/asset_market_data`. Sundays (UTC) also itch.io + Steam
 game stats -> `pixel_report_stats`. The website stores them in its database; no git or deploy needed.
+Heartbeat: `asset-market-heartbeat.timer` POSTs to `$SITE_URL/api/tracker/heartbeat` every 5 minutes (host, uptime, CPU temp). The report pages show "Tracker online" while the last heartbeat is under 20 minutes old, and `/health/market-data` returns 503 when the device or data is stale.
 Alerts: set `HC_URL` to a healthchecks.io check; it gets /start, success, or /fail pings.
 Mining can keep running; the job runs at Nice=10.
