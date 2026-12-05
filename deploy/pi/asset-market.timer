@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the asset market tracker daily
+
+[Timer]
+# 09:00 local time. Persistent=true runs a missed job at next boot.
+OnCalendar=*-*-* 09:00:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

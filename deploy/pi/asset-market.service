@@ -1,0 +1,13 @@
+[Unit]
+Description=Asset market tracker daily job
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Edit User and the path to match your Pi.
+User=pi
+ExecStart=/home/pi/asset-market-tracker/deploy/pi/daily.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h
