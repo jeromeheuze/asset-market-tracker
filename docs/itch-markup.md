@@ -16,3 +16,7 @@
 - Page identity check: `[data-game_id]` must equal the expected asset id, otherwise ParseError.
 - NOT collected (no reliable total on the page): comment count (paginated), devlog count, last-updated date. The columns exist in `asset_stats` but stay NULL.
 - Data lands in `asset_page_stats` (insert-only, per asset per snapshot). A run costs ~180 requests (~7 min at 2s + jitter); runs are resumable.
+
+## Report notes
+- "free/unknown" price band merges price $0 (free or pay-what-you-want) with cells that have no price tag; they can't be told apart from listings alone.
+- Not yet in the report: tag/niche heat, calibration (needs the owner's real sales via the API), rank change during sales (needs multi-week data).

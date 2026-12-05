@@ -72,7 +72,7 @@ Every report must label figures as estimates/proxies, state the date range and s
 ## Commands (keep this section updated)
 ```
 python -m collector.run --tags pixel-art,tileset   # snapshots + asset pages for top 36 (--pages N, --page-top N, --listing ...)
-python -m reports.weekly                           # generate weekly report (not built yet)
+python -m reports.weekly                           # weekly report -> data/reports/weekly-<date>.md (--end, --days, --top)
 python -m pytest                                   # run tests
 ```
 
@@ -86,7 +86,7 @@ python -m pytest                                   # run tests
 1. Schema + migrations. (done)
 2. Collector for one tag (`pixel-art`) top-sellers listing, with fixtures and tests. (done)
 3. Daily snapshot runner for 5-10 tags.
-4. Weekly Markdown report with rank velocity, price bands, and rating-count growth (needs asset-page collection for rating counts).
+4. Weekly Markdown report with rank velocity, price bands, and rating-count growth. (done; needs 2+ days of data to show trends)
 5. Run for 3-4 weeks, then evaluate whether the signal is good enough to productize.
 
 ## Open questions (ask the owner, don't guess)
