@@ -40,3 +40,23 @@ def save_snapshot(conn: sqlite3.Connection, tag: str, listing_type: str,
                 (e.asset_id, sid, e.price_cents, e.sale_pct, int(e.on_sale), int(e.in_bundle)))
             conn.execute("INSERT OR IGNORE INTO tags (asset_id, tag) VALUES (?,?)", (e.asset_id, tag))
     return sid
+
+
+def assets_missing_page_stats(conn, snapshot_id: int, top_n: int) -> list[tuple[int, str]]:
+    """(asset_id, url) for the snapshot's top-N entries not yet collected."""
+    rows = conn.execute(
+        "SELECT a.id, a.url FROM listing_entries l JOIN assets a ON a.id = l.asset_id "
+        "WHERE l.snapshot_id=? AND l.rank<=? AND NOT EXISTS ("
+        "  SELECT 1 FROM asset_page_stats p WHERE p.asset_id=l.asset_id AND p.snapshot_id=l.snapshot_id) "
+        "ORDER BY l.rank", (snapshot_id, top_n))
+    return [(r[0], r[1]) for r in rows]
+
+
+def save_asset_page(conn, snapshot_id: int, page, now: datetime) -> None:
+    ts = now.astimezone(timezone.utc).isoformat(timespec="seconds")
+    with conn:
+        conn.execute(
+            "INSERT INTO asset_page_stats (asset_id, snapshot_id, fetched_at, rating_count, rating_avg) "
+            "VALUES (?,?,?,?,?)", (page.asset_id, snapshot_id, ts, page.rating_count, page.rating_avg))
+        for t in page.tags:
+            conn.execute("INSERT OR IGNORE INTO tags (asset_id, tag) VALUES (?,?)", (page.asset_id, t))

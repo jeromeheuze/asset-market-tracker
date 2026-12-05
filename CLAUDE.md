@@ -71,7 +71,7 @@ Every report must label figures as estimates/proxies, state the date range and s
 
 ## Commands (keep this section updated)
 ```
-python -m collector.run --tags pixel-art,tileset   # take snapshots (--pages N, --listing top-sellers|newest|top-rated)
+python -m collector.run --tags pixel-art,tileset   # snapshots + asset pages for top 36 (--pages N, --page-top N, --listing ...)
 python -m reports.weekly                           # generate weekly report (not built yet)
 python -m pytest                                   # run tests
 ```

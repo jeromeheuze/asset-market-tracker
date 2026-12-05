@@ -8,8 +8,9 @@ import httpx
 
 from collector.fetch import Blocked, Fetcher
 from collector.parse import ParseError, parse_listing
+from collector.parse_asset import parse_asset_page
 from db.migrate import connect, migrate
-from db.store import save_snapshot, snapshot_exists, utcnow
+from db.store import (assets_missing_page_stats, save_asset_page, save_snapshot, utcnow)
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://itch.io/game-assets"
@@ -28,9 +29,11 @@ def user_agent() -> str:
 
 def snapshot_tag(conn, fetcher, tag, listing_type, pages, now) -> int | None:
     run_date = now.date().isoformat()
-    if snapshot_exists(conn, run_date, tag, listing_type):
-        print(f"skip {tag}/{listing_type}: already snapshotted {run_date}")
-        return None
+    row = conn.execute("SELECT id FROM snapshots WHERE run_date=? AND tag=? AND listing_type=?",
+                       (run_date, tag, listing_type)).fetchone()
+    if row:
+        print(f"skip listing {tag}/{listing_type}: already snapshotted {run_date}")
+        return row[0]
     entries, seen = [], set()
     for page in range(1, pages + 1):
         for e in parse_listing(fetcher.get(listing_url(listing_type, tag, page))):
@@ -42,11 +45,23 @@ def snapshot_tag(conn, fetcher, tag, listing_type, pages, now) -> int | None:
     return sid
 
 
+def collect_asset_pages(conn, fetcher, snapshot_id, top_n, now) -> int:
+    """Fetch asset pages for the snapshot's top-N; resumable, skips already collected."""
+    todo = assets_missing_page_stats(conn, snapshot_id, top_n)
+    for asset_id, url in todo:
+        save_asset_page(conn, snapshot_id, parse_asset_page(fetcher.get(url), asset_id), now)
+    if todo:
+        print(f"  collected {len(todo)} asset pages for snapshot {snapshot_id}")
+    return len(todo)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tags", required=True, help="comma-separated, e.g. pixel-art,tileset")
     ap.add_argument("--listing", default="top-sellers", choices=LISTING_TYPES)
     ap.add_argument("--pages", type=int, default=2, help="36 entries per page")
+    ap.add_argument("--page-top", type=int, default=36,
+                    help="fetch asset pages for the top N per tag (0 disables)")
     ap.add_argument("--db", default=str(ROOT / "data" / "market.db"))
     args = ap.parse_args(argv)
 
@@ -59,7 +74,9 @@ def main(argv=None) -> int:
         fetcher = Fetcher(client, ROOT / "data" / "raw", now.date().isoformat())
         for tag in [t.strip() for t in args.tags.split(",") if t.strip()]:
             try:
-                snapshot_tag(conn, fetcher, tag, args.listing, args.pages, now)
+                sid = snapshot_tag(conn, fetcher, tag, args.listing, args.pages, now)
+                if args.page_top > 0 and sid is not None:
+                    collect_asset_pages(conn, fetcher, sid, args.page_top, now)
             except Blocked as exc:
                 print(f"BLOCKED: {exc}", file=sys.stderr)
                 return 2

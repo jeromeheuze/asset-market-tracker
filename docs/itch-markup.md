@@ -9,3 +9,10 @@
 - Fixture `fixtures/pixel-art_top-sellers.html` is a real page, used only for parser tests.
 - selectolax: use the lexbor backend (modest backend raises ImportError).
 - Tag `isekai` has NO game-assets listing (page renders with zero cells, 2026-12-05); the parser raises by design. `japanese` and `anime` return results. Choose themed tags that exist before adding them to the daily list.
+
+## Asset pages (verified 2026-12-05)
+- Rating: `div.aggregate_rating[data-tooltip="4.89 average rating from 617 total ratings"]`. The widget is absent when unrated; stored as count 0, avg NULL.
+- Tags: info-panel row whose first cell is "Tags"; slugs come from `/game-assets/tag-<slug>` hrefs.
+- Page identity check: `[data-game_id]` must equal the expected asset id, otherwise ParseError.
+- NOT collected (no reliable total on the page): comment count (paginated), devlog count, last-updated date. The columns exist in `asset_stats` but stay NULL.
+- Data lands in `asset_page_stats` (insert-only, per asset per snapshot). A run costs ~180 requests (~7 min at 2s + jitter); runs are resumable.
