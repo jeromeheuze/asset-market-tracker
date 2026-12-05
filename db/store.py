@@ -1,0 +1,42 @@
+"""Append-only writes. Snapshots/entries/stats are only ever inserted."""
+import sqlite3
+from datetime import datetime, timezone
+
+from collector.parse import ListingEntry
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def snapshot_exists(conn, run_date: str, tag: str, listing_type: str) -> bool:
+    return conn.execute(
+        "SELECT 1 FROM snapshots WHERE run_date=? AND tag=? AND listing_type=?",
+        (run_date, tag, listing_type)).fetchone() is not None
+
+
+def save_snapshot(conn: sqlite3.Connection, tag: str, listing_type: str,
+                  entries: list[ListingEntry], now: datetime) -> int:
+    """Insert one snapshot atomically; ranks follow list order starting at 1."""
+    if not entries:
+        raise ValueError("refusing to write an empty snapshot")
+    ts = now.astimezone(timezone.utc).isoformat(timespec="seconds")
+    with conn:
+        cur = conn.execute(
+            "INSERT INTO snapshots (run_at, run_date, tag, listing_type) VALUES (?,?,?,?)",
+            (ts, ts[:10], tag, listing_type))
+        sid = cur.lastrowid
+        for rank, e in enumerate(entries, start=1):
+            conn.execute(
+                "INSERT INTO assets (id, url, title, creator, first_seen_at) VALUES (?,?,?,?,?) "
+                "ON CONFLICT(id) DO UPDATE SET url=excluded.url, title=excluded.title, "
+                "creator=excluded.creator",
+                (e.asset_id, e.url, e.title, e.creator, ts))
+            conn.execute("INSERT INTO listing_entries (snapshot_id, rank, asset_id) VALUES (?,?,?)",
+                         (sid, rank, e.asset_id))
+            conn.execute(
+                "INSERT INTO asset_stats (asset_id, snapshot_id, price_cents, sale_pct, on_sale, in_bundle) "
+                "VALUES (?,?,?,?,?,?)",
+                (e.asset_id, sid, e.price_cents, e.sale_pct, int(e.on_sale), int(e.in_bundle)))
+            conn.execute("INSERT OR IGNORE INTO tags (asset_id, tag) VALUES (?,?)", (e.asset_id, tag))
+    return sid
