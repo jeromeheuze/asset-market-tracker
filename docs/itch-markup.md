@@ -8,3 +8,4 @@
 - The listing does NOT include rating counts, comments or update dates. Those need individual asset pages (not built yet).
 - Fixture `fixtures/pixel-art_top-sellers.html` is a real page, used only for parser tests.
 - selectolax: use the lexbor backend (modest backend raises ImportError).
+- Tag `isekai` has NO game-assets listing (page renders with zero cells, 2026-12-05); the parser raises by design. `japanese` and `anime` return results. Choose themed tags that exist before adding them to the daily list.

@@ -1,0 +1,3 @@
+@echo off
+cd /d "%~dp0"
+python -m collector.run --tags pixel-art,tileset,ui,sfx,music --pages 2 >> data\daily.log 2>&1

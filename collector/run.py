@@ -54,6 +54,7 @@ def main(argv=None) -> int:
     conn = connect(args.db)
     migrate(conn)
     now = utcnow()
+    failed = False
     with httpx.Client(headers={"User-Agent": user_agent()}, timeout=30, follow_redirects=True) as client:
         fetcher = Fetcher(client, ROOT / "data" / "raw", now.date().isoformat())
         for tag in [t.strip() for t in args.tags.split(",") if t.strip()]:
@@ -64,8 +65,8 @@ def main(argv=None) -> int:
                 return 2
             except ParseError as exc:
                 print(f"PARSE ERROR on {tag}: {exc}", file=sys.stderr)
-                return 3
-    return 0
+                failed = True   # keep going: one empty/odd tag must not block the others
+    return 3 if failed else 0
 
 
 if __name__ == "__main__":
