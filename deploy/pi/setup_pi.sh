@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 ROOT="$(pwd)"
 
 sudo apt-get update -qq
-sudo apt-get install -y python3-venv git curl
+sudo apt-get install -y python3-venv curl
 
 python3 -m venv .venv
 .venv/bin/pip install -q --upgrade pip
@@ -16,12 +16,14 @@ python3 -m venv .venv
 mkdir -p data "$HOME/.config"
 if [ ! -f "$HOME/.config/asset-market.env" ]; then
   cat > "$HOME/.config/asset-market.env" <<ENV
-# Path to a clone of the website repo (needs push access, see README.md)
-LARAVEL_REPO=$HOME/10kgamestudio-laravel
+# Website base URL and the API token (same value as MARKET_DATA_TOKEN on the site)
+SITE_URL=https://10kgame.studio
+MARKET_DATA_TOKEN=
 # Optional healthchecks.io / ntfy-style ping URL (no trailing slash)
 HC_URL=
 ENV
-  echo "Created ~/.config/asset-market.env - edit it."
+  echo "Created ~/.config/asset-market.env - edit it (set MARKET_DATA_TOKEN).
+  chmod 600 "$HOME/.config/asset-market.env""
 fi
 
 chmod +x deploy/pi/daily.sh
