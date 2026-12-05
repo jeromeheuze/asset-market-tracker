@@ -20,3 +20,7 @@
 ## Report notes
 - "free/unknown" price band merges price $0 (free or pay-what-you-want) with cells that have no price tag; they can't be told apart from listings alone.
 - Not yet in the report: tag/niche heat, calibration (needs the owner's real sales via the API), rank change during sales (needs multi-week data).
+
+## Niche heat
+- Listing total comes from `.game_count` ("25,765 results") on page 1 and is stored in `snapshots.total_results` (migration 003). Snapshots taken 2026-12-05 were backfilled from the cached HTML.
+- Heat = summed weekly rating growth of the top 36 / total listings x 1,000. It needs 2+ days of asset pages; until then the report shows listings and median ratings only.

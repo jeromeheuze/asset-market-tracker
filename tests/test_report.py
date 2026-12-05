@@ -33,6 +33,19 @@ def test_report_velocity_growth_and_flags(tmp_path):
     assert "1 entered, 1 exited" in text
     assert "+7.0/wk" in text                       # asset 1: 10 -> 17 over 7 days
     assert "1/3 on sale" in text
+    assert "## Niche heat" in text
+    # total_results was not recorded for these snapshots -> listings n/a, heat n/a
+    assert "| pixel-art | n/a |" in text
+
+
+def test_heat_computed_with_listing_counts(tmp_path):
+    conn = connect(tmp_path / "t.db"); migrate(conn)
+    s1 = save_snapshot(conn, "tileset", "top-sellers", [e(1, 500)], ts(1), total_results=2000)
+    save_asset_page(conn, s1, AssetPage(1, 10, 4.5, ()), ts(1))
+    s2 = save_snapshot(conn, "tileset", "top-sellers", [e(1, 500)], ts(8), total_results=2000)
+    save_asset_page(conn, s2, AssetPage(1, 24, 4.5, ()), ts(8))
+    text = build_report(conn, "2026-12-08", 8, 36)
+    assert "| tileset | 2,000 | 24 | 14.0 | 7.00 |" in text   # 14 ratings/wk per 2,000 listings = 7 per 1k
 
 
 def test_single_snapshot_degrades_gracefully(tmp_path):

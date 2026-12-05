@@ -68,3 +68,12 @@ def parse_listing(html: str) -> list[ListingEntry]:
         entries.append(ListingEntry(int(gid), url, title, creator, price_cents,
                                     on_sale, sale_pct, in_bundle))
     return entries
+
+
+def parse_total_results(html: str) -> int:
+    """Total listings in the filtered view, e.g. '25,765 results' (first page only)."""
+    node = HTMLParser(html).css_first(".game_count")
+    m = re.search(r"([\d,]+)\s+results?", _text(node)) if node is not None else None
+    if not m:
+        raise ParseError("result count (.game_count) not found")
+    return int(m.group(1).replace(",", ""))

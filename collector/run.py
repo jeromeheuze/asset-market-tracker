@@ -7,7 +7,7 @@ from pathlib import Path
 import httpx
 
 from collector.fetch import Blocked, Fetcher
-from collector.parse import ParseError, parse_listing
+from collector.parse import ParseError, parse_listing, parse_total_results
 from collector.parse_asset import parse_asset_page
 from db.migrate import connect, migrate
 from db.store import (assets_missing_page_stats, save_asset_page, save_snapshot, utcnow)
@@ -34,14 +34,17 @@ def snapshot_tag(conn, fetcher, tag, listing_type, pages, now) -> int | None:
     if row:
         print(f"skip listing {tag}/{listing_type}: already snapshotted {run_date}")
         return row[0]
-    entries, seen = [], set()
+    entries, seen, total = [], set(), None
     for page in range(1, pages + 1):
-        for e in parse_listing(fetcher.get(listing_url(listing_type, tag, page))):
+        html = fetcher.get(listing_url(listing_type, tag, page))
+        if page == 1:
+            total = parse_total_results(html)
+        for e in parse_listing(html):
             if e.asset_id not in seen:   # pages can overlap if the list shifts mid-run
                 seen.add(e.asset_id)
                 entries.append(e)
-    sid = save_snapshot(conn, tag, listing_type, entries, now)
-    print(f"saved {tag}/{listing_type}: {len(entries)} entries (snapshot {sid})")
+    sid = save_snapshot(conn, tag, listing_type, entries, now, total)
+    print(f"saved {tag}/{listing_type}: {len(entries)} entries of {total} total (snapshot {sid})")
     return sid
 
 

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from collector.parse import ParseError, parse_listing
+from collector.parse import ParseError, parse_listing, parse_total_results
 
 FIXTURE = Path(__file__).resolve().parent.parent / "fixtures" / "pixel-art_top-sellers.html"
 
@@ -48,3 +48,12 @@ def test_empty_page_raises():
 def test_incomplete_cell_raises():
     with pytest.raises(ParseError):
         parse_listing('<div class="game_cell" data-game_id="1"></div>')
+
+
+def test_total_results():
+    assert parse_total_results(FIXTURE.read_text(encoding="utf-8")) == 25765
+
+
+def test_total_results_missing_raises():
+    with pytest.raises(ParseError):
+        parse_total_results("<html></html>")

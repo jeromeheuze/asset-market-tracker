@@ -48,7 +48,7 @@ def tag_section(conn, tag, listing, start, end, top):
     snaps = snapshots_for(conn, tag, listing, start, end)
     out = [f"## {tag} ({listing})", ""]
     if not snaps:
-        return out + ["_No snapshots in this period._", ""], 0, 0
+        return out + ["_No snapshots in this period._", ""], None
     first, last = snaps[0], snaps[-1]
     cur = entries(conn, last["id"], top)
     span = days_between(first["run_date"], last["run_date"])
@@ -76,6 +76,7 @@ def tag_section(conn, tag, listing, start, end, top):
 
     # Rating-count growth per week (main buyer proxy)
     growth = []
+    total_growth = None
     if span >= 1:
         prev_r = {r["asset_id"]: r["rating_count"] for r in conn.execute(
             "SELECT asset_id, rating_count FROM asset_page_stats WHERE snapshot_id=?", (first["id"],))}
@@ -84,7 +85,7 @@ def tag_section(conn, tag, listing, start, end, top):
                 growth.append(((e["rating_count"] - prev_r[e["id"]]) / span * 7, e))
     if growth:
         growth.sort(key=lambda x: -x[0])
-        total = sum(g for g, _ in growth)
+        total = total_growth = sum(g for g, _ in growth)
         out.append(f"**Rating-count growth/week** (proxy for buyers; {len(growth)} assets, total {total:.1f}/wk):")
         for g, e in growth[:5]:
             out.append(f"- {e['title']} by {e['creator']}: +{g:.1f}/wk (now {e['rating_count']} ratings)")
@@ -111,7 +112,35 @@ def tag_section(conn, tag, listing, start, end, top):
     out.append(f"**Creator concentration:** top 3 creators hold {share:.0f}% of slots (" +
                ", ".join(f"{n} {c}" for n, c in top3) + ").")
     out.append("")
-    return out, len(snaps), len(cur)
+    total_results = conn.execute("SELECT total_results FROM snapshots WHERE id=?", (last["id"],)).fetchone()[0]
+    ratings = [e["rating_count"] for e in cur if e["rating_count"] is not None]
+    stats = {"tag": tag, "listings": total_results, "growth": total_growth, "growth_n": len(growth),
+             "median_ratings": sorted(ratings)[len(ratings) // 2] if ratings else None, "n": len(cur)}
+    return out, stats
+
+
+def heat_section(stats):
+    """Demand proxy (rating growth of the top sellers) vs competition (listings in the tag)."""
+    out = ["## Niche heat", "",
+           "Demand proxy = weekly rating-count growth summed over the tag's top sellers. "
+           "Competition = total listings in the tag. Heat = demand per 1,000 listings. "
+           "Higher heat suggests more buyer activity per competing listing; it is a rough proxy only.", "",
+           "| Tag | Listings | Top-seller median ratings | Rating growth/wk | Heat (growth per 1k listings) |",
+           "|---|---:|---:|---:|---:|"]
+    def heat(s):
+        return s["growth"] / s["listings"] * 1000 if s["growth"] is not None and s["listings"] else None
+    for s in sorted(stats, key=lambda s: (heat(s) is None, -(heat(s) or 0), s["tag"])):
+        h = heat(s)
+        out.append(f"| {s['tag']} | {s['listings']:,} | {s['median_ratings']} | "
+                   f"{'n/a' if s['growth'] is None else format(s['growth'], '.1f')} | "
+                   f"{'n/a' if h is None else format(h, '.2f')} |"
+                   if s["listings"] is not None else
+                   f"| {s['tag']} | n/a | {s['median_ratings']} | "
+                   f"{'n/a' if s['growth'] is None else format(s['growth'], '.1f')} | n/a |")
+    if all(heat(s) is None for s in stats):
+        out += ["", "_Heat needs asset pages on 2+ different days and a listing count; not computable yet._"]
+    out.append("")
+    return out
 
 
 def build_report(conn, end: str, days: int, top: int, listing="top-sellers") -> str:
@@ -132,12 +161,15 @@ def build_report(conn, end: str, days: int, top: int, listing="top-sellers") -> 
         lines += ["_No snapshots in this period._"]
         return "\n".join(lines) + "\n"
     sample = 0
-    sections = []
+    sections, all_stats = [], []
     for tag in tags:
-        sec, n_snaps, n_entries = tag_section(conn, tag, listing, start, end, top)
+        sec, st = tag_section(conn, tag, listing, start, end, top)
         sections += sec
-        sample += n_entries
+        if st:
+            all_stats.append(st)
+            sample += st["n"]
     lines += [f"Sample: {len(tags)} tags, latest-snapshot entries analysed: {sample}, listing: {listing}.", ""]
+    lines += heat_section(all_stats)
     return "\n".join(lines + sections) + "\n"
 
 

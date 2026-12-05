@@ -16,15 +16,16 @@ def snapshot_exists(conn, run_date: str, tag: str, listing_type: str) -> bool:
 
 
 def save_snapshot(conn: sqlite3.Connection, tag: str, listing_type: str,
-                  entries: list[ListingEntry], now: datetime) -> int:
+                  entries: list[ListingEntry], now: datetime,
+                  total_results: int | None = None) -> int:
     """Insert one snapshot atomically; ranks follow list order starting at 1."""
     if not entries:
         raise ValueError("refusing to write an empty snapshot")
     ts = now.astimezone(timezone.utc).isoformat(timespec="seconds")
     with conn:
         cur = conn.execute(
-            "INSERT INTO snapshots (run_at, run_date, tag, listing_type) VALUES (?,?,?,?)",
-            (ts, ts[:10], tag, listing_type))
+            "INSERT INTO snapshots (run_at, run_date, tag, listing_type, total_results) VALUES (?,?,?,?,?)",
+            (ts, ts[:10], tag, listing_type, total_results))
         sid = cur.lastrowid
         for rank, e in enumerate(entries, start=1):
             conn.execute(
